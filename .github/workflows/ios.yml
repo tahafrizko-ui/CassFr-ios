@@ -1,18 +1,36 @@
-name: CassFr iOS
+name: CassFr iOS Build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   build:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
-      - name: Prepare iOS project
+      - name: Generate Xcode project
+        run: xcodegen generate --spec ios/project.yml
+
+      - name: Build iOS Simulator app
         run: |
-          xcodebuild -version
-          echo "CassFr iOS source checked out successfully."
+          xcodebuild \
+            -project CassFr.xcodeproj \
+            -scheme CassFr \
+            -sdk iphonesimulator \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: CassFr-iOS-Simulator
+          path: build/Build/Products/Release-iphonesimulator/CassFr.app
